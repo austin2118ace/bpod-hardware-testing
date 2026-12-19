@@ -14,10 +14,11 @@ authors = [
 requires-python = ">=3.10, <3.15"
 dependencies = [
     "msgspec",
+    "pyserial>=3.5",
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=9.0.2"]
+test = ["pytest>=9.0.3"]
 
 [project.urls]
 Homepage = "https://github.com/austin2118ace/bpod-hardware-testing"
@@ -58,6 +59,7 @@ exclude = [
     ".mypy_cache",
     ".nox",
     ".pants.d",
+    ".pio",
     ".pyenv",
     ".pytest_cache",
     ".pytype",
@@ -200,7 +202,7 @@ docstring-code-line-length = "dynamic"
 [dependency-groups]
 dev = [{ include-group = "test" }]
 test = [
-    "pytest>=8.4.2",
+    "pytest>=9.0.3",
     "pytest-cov>=7.0.0",
     "ruff>=0.15.4",
     "pyright>=1.1.408",

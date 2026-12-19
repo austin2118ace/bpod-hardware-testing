@@ -13,12 +13,32 @@ This repository provides two main components:
 
 ```text
 bpod-hardware-testing/
-├── docs/                # Project documentation
+├── docs/                         # Project documentation
 ├── hardware/
-│   └── firmware/        # PlatformIO project and QT Py RP2040 firmware
-├── schema/              # Shared communication/message schemas
-├── src/                 # Python wrapper package
-└── tests/               # Unit tests
+│   └── firmware/                 # PlatformIO project and QT Py RP2040 firmware
+├── schema/                       # Shared communication/message schemas
+├── src/
+│   └── bpod_hardware_testing/    # Python wrapper package
+└── tests/                        # Unit tests
+```
+
+## Python Setup
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check
+uv run pyright
+```
+
+## Firmware Setup (PlatformIO)
+
+```bash
+cd hardware/firmware
+pio run
+pio run -t upload
+pio device monitor
+pio test -e native
 ```
 
 ## License
