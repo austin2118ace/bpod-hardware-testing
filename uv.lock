@@ -36,7 +36,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "msgspec" },
+    { name = "msgspec", specifier = ">=0.23.0" },
     { name = "pyserial", specifier = ">=3.5" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=9.0.3" },
 ]

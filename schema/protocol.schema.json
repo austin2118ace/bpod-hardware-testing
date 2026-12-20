@@ -1,0 +1,684 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bpod Hardware Testing Serial Protocol",
+  "type": "object",
+  "protocol_version": 1,
+  "properties": {
+    "request": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InfoRequest"
+        },
+        {
+          "$ref": "#/$defs/RevisionInfoRequest"
+        },
+        {
+          "$ref": "#/$defs/ResetRequest"
+        },
+        {
+          "$ref": "#/$defs/ConfigureRequest"
+        },
+        {
+          "$ref": "#/$defs/SetRequest"
+        },
+        {
+          "$ref": "#/$defs/LoadRequest"
+        },
+        {
+          "$ref": "#/$defs/ArmRequest"
+        },
+        {
+          "$ref": "#/$defs/StopRequest"
+        },
+        {
+          "$ref": "#/$defs/ReadRequest"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "cmd",
+        "mapping": {
+          "info": "#/$defs/InfoRequest",
+          "revision_info": "#/$defs/RevisionInfoRequest",
+          "reset": "#/$defs/ResetRequest",
+          "configure": "#/$defs/ConfigureRequest",
+          "set": "#/$defs/SetRequest",
+          "load": "#/$defs/LoadRequest",
+          "arm": "#/$defs/ArmRequest",
+          "stop": "#/$defs/StopRequest",
+          "read": "#/$defs/ReadRequest"
+        }
+      }
+    },
+    "response": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InfoResponse"
+        },
+        {
+          "$ref": "#/$defs/RevisionInfoResponse"
+        },
+        {
+          "$ref": "#/$defs/OkResponse"
+        },
+        {
+          "$ref": "#/$defs/ReportResponse"
+        },
+        {
+          "$ref": "#/$defs/ErrorResponse"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "type",
+        "mapping": {
+          "info": "#/$defs/InfoResponse",
+          "revision_info": "#/$defs/RevisionInfoResponse",
+          "ok": "#/$defs/OkResponse",
+          "report": "#/$defs/ReportResponse",
+          "error": "#/$defs/ErrorResponse"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "InfoRequest": {
+      "title": "InfoRequest",
+      "description": "Query firmware capabilities and supported hardware revisions.",
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "enum": [
+            "info"
+          ]
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "additionalProperties": false
+    },
+    "RevisionInfoRequest": {
+      "title": "RevisionInfoRequest",
+      "description": "Query statically wired channels for a specific Bpod hardware revision.",
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "enum": [
+            "revision_info"
+          ]
+        },
+        "hardware_revision": {
+          "$ref": "#/$defs/HardwareRevision"
+        }
+      },
+      "required": [
+        "cmd",
+        "hardware_revision"
+      ],
+      "additionalProperties": false
+    },
+    "HardwareRevision": {
+      "title": "HardwareRevision",
+      "description": "Supported Bpod Finite State Machine hardware revisions.",
+      "enum": [
+        "2+",
+        "2.5"
+      ]
+    },
+    "ResetRequest": {
+      "title": "ResetRequest",
+      "description": "Drive outputs to idle, clear events, and clear non-persistent config.",
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "enum": [
+            "reset"
+          ]
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "additionalProperties": false
+    },
+    "ConfigureRequest": {
+      "title": "ConfigureRequest",
+      "description": "Select the Bpod hardware revision and active channels under test.",
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "enum": [
+            "configure"
+          ]
+        },
+        "hardware_revision": {
+          "$ref": "#/$defs/HardwareRevision"
+        },
+        "monitor": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "drive": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "persistent": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "cmd",
+        "hardware_revision",
+        "monitor",
+        "drive"
+      ],
+      "additionalProperties": false
+    },
+    "SetRequest": {
+      "title": "SetRequest",
+      "description": "Immediately set a configured drive channel while disarmed.",
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "enum": [
+            "set"
+          ]
+        },
+        "channel": {
+          "type": "string"
+        },
+        "value": {
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "required": [
+        "cmd",
+        "channel",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "LoadRequest": {
+      "title": "LoadRequest",
+      "description": "Replace the active open-loop / closed-loop drive event table.",
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "enum": [
+            "load"
+          ]
+        },
+        "drive_events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DriveEvent"
+          }
+        }
+      },
+      "required": [
+        "cmd",
+        "drive_events"
+      ],
+      "additionalProperties": false
+    },
+    "DriveEvent": {
+      "title": "DriveEvent",
+      "description": "Maps a time or edge trigger to a drive channel action.",
+      "type": "object",
+      "properties": {
+        "trigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimeTrigger"
+            },
+            {
+              "$ref": "#/$defs/EdgeTrigger"
+            }
+          ],
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "time": "#/$defs/TimeTrigger",
+              "edge": "#/$defs/EdgeTrigger"
+            }
+          }
+        },
+        "channel": {
+          "type": "string"
+        },
+        "value": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "latched": {
+          "type": "boolean",
+          "default": false
+        },
+        "duration_us": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "trigger",
+        "channel",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "TimeTrigger": {
+      "title": "TimeTrigger",
+      "description": "Open-loop trigger firing at ``at_us`` after ``t = 0`` locks.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "time"
+          ]
+        },
+        "at_us": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "type",
+        "at_us"
+      ],
+      "additionalProperties": false
+    },
+    "EdgeTrigger": {
+      "title": "EdgeTrigger",
+      "description": "Closed-loop trigger that fires on a monitored channel edge.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "edge"
+          ]
+        },
+        "channel": {
+          "type": "string"
+        },
+        "edge": {
+          "enum": [
+            "either",
+            "falling",
+            "rising"
+          ]
+        },
+        "delay_us": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "max_fires": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        }
+      },
+      "required": [
+        "type",
+        "channel",
+        "edge"
+      ],
+      "additionalProperties": false
+    },
+    "ArmRequest": {
+      "title": "ArmRequest",
+      "description": "Clear report buffers, snapshot initial values, and start armed run.",
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "enum": [
+            "arm"
+          ]
+        },
+        "sync": {
+          "enum": [
+            "first_edge",
+            "immediate"
+          ],
+          "default": "immediate"
+        },
+        "sync_channel": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pre_sync": {
+          "enum": [
+            "discard",
+            "offset"
+          ],
+          "default": "discard"
+        },
+        "timeout_us": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "additionalProperties": false
+    },
+    "StopRequest": {
+      "title": "StopRequest",
+      "description": "Stop execution, return drive channels to idle, and freeze report buffer.",
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "enum": [
+            "stop"
+          ]
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "additionalProperties": false
+    },
+    "ReadRequest": {
+      "title": "ReadRequest",
+      "description": "Fetch the captured hardware report from the last run.",
+      "type": "object",
+      "properties": {
+        "cmd": {
+          "enum": [
+            "read"
+          ]
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "additionalProperties": false
+    },
+    "InfoResponse": {
+      "title": "InfoResponse",
+      "description": "Firmware capabilities, hardware metadata, and supported revisions.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "info"
+          ]
+        },
+        "protocol_version": {
+          "type": "integer"
+        },
+        "firmware_version": {
+          "type": "string"
+        },
+        "board": {
+          "type": "string"
+        },
+        "max_drive_events": {
+          "type": "integer"
+        },
+        "max_report_events": {
+          "type": "integer"
+        },
+        "supported_revisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HardwareRevision"
+          }
+        },
+        "serial_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "protocol_version",
+        "firmware_version",
+        "board",
+        "max_drive_events",
+        "max_report_events",
+        "supported_revisions"
+      ],
+      "additionalProperties": false
+    },
+    "RevisionInfoResponse": {
+      "title": "RevisionInfoResponse",
+      "description": "Wired channel definitions for a specific Bpod hardware revision.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "revision_info"
+          ]
+        },
+        "hardware_revision": {
+          "$ref": "#/$defs/HardwareRevision"
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChannelInfo"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "hardware_revision",
+        "channels"
+      ],
+      "additionalProperties": false
+    },
+    "ChannelInfo": {
+      "title": "ChannelInfo",
+      "description": "Describes a wired Bpod channel exposed by the fixture.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "bpod_direction": {
+          "$ref": "#/$defs/BpodDirection"
+        }
+      },
+      "required": [
+        "name",
+        "bpod_direction"
+      ],
+      "additionalProperties": false
+    },
+    "BpodDirection": {
+      "title": "BpodDirection",
+      "description": "Channel direction from the Bpod's perspective.",
+      "enum": [
+        "input",
+        "output"
+      ]
+    },
+    "OkResponse": {
+      "title": "OkResponse",
+      "description": "Generic acknowledgement for a successfully executed command.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "ok"
+          ]
+        },
+        "cmd": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "cmd"
+      ],
+      "additionalProperties": false
+    },
+    "ReportResponse": {
+      "title": "ReportResponse",
+      "description": "Per-channel captured traces for monitored and driven channels.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "report"
+          ]
+        },
+        "synced": {
+          "type": "boolean"
+        },
+        "duration_us": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "overflow": {
+          "type": "boolean"
+        },
+        "monitored": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ChannelTrace"
+          }
+        },
+        "driven": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ChannelTrace"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "synced",
+        "duration_us",
+        "overflow",
+        "monitored",
+        "driven"
+      ],
+      "additionalProperties": false
+    },
+    "ChannelTrace": {
+      "title": "ChannelTrace",
+      "description": "Captured initial value and transition sequence for a single channel.",
+      "type": "object",
+      "properties": {
+        "initial_value": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChannelEvent"
+          }
+        }
+      },
+      "required": [
+        "initial_value",
+        "events"
+      ],
+      "additionalProperties": false
+    },
+    "ChannelEvent": {
+      "title": "ChannelEvent",
+      "description": "Timestamped digital transition on a channel (negative if pre-sync offset).",
+      "type": "object",
+      "properties": {
+        "time_us": {
+          "type": "integer"
+        },
+        "value": {
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "required": [
+        "time_us",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorResponse": {
+      "title": "ErrorResponse",
+      "description": "Error reply returned when a request is rejected or fails.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "error"
+          ]
+        },
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorCode": {
+      "title": "ErrorCode",
+      "description": "Machine-readable error codes returned by the fixture.",
+      "enum": [
+        "busy",
+        "invalid_channel",
+        "invalid_state",
+        "parse_error",
+        "too_many_drive_events",
+        "unknown_cmd",
+        "unsupported_revision",
+        "wrong_direction"
+      ]
+    }
+  }
+}
