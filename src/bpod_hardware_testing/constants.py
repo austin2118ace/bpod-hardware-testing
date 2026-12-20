@@ -41,7 +41,14 @@ class BpodDirection(StrEnum):
     OUTPUT = "output"
 
     def to_fixture(self) -> FixtureDirection:
-        """Return the corresponding direction from the fixture's perspective."""
+        """Return the corresponding direction from the fixture's perspective.
+
+        Returns
+        -------
+        FixtureDirection
+            ``FixtureDirection.DRIVE`` for ``BpodDirection.INPUT``, or
+            ``FixtureDirection.MONITOR`` for ``BpodDirection.OUTPUT``.
+        """
         return (
             FixtureDirection.DRIVE
             if self is BpodDirection.INPUT
@@ -56,7 +63,14 @@ class FixtureDirection(StrEnum):
     DRIVE = "drive"
 
     def to_bpod(self) -> BpodDirection:
-        """Return the corresponding direction from the Bpod's perspective."""
+        """Return the corresponding direction from the Bpod's perspective.
+
+        Returns
+        -------
+        BpodDirection
+            ``BpodDirection.OUTPUT`` for ``FixtureDirection.MONITOR``, or
+            ``BpodDirection.INPUT`` for ``FixtureDirection.DRIVE``.
+        """
         return (
             BpodDirection.OUTPUT
             if self is FixtureDirection.MONITOR

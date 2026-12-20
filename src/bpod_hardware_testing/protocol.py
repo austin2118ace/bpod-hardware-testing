@@ -75,6 +75,14 @@ class DriveEvent(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     duration_us: PositiveInt | None = None
 
     def __post_init__(self) -> None:
+        """Validate mutual exclusivity of ``latched`` and ``duration_us``.
+
+        Raises
+        ------
+        ValueError
+            If ``latched`` is ``True`` and ``duration_us`` is provided, or if
+            ``latched`` is ``False`` and ``duration_us`` is ``None``.
+        """
         if self.latched and self.duration_us is not None:
             raise ValueError("duration_us must be None when latched is True")
         if not self.latched and self.duration_us is None:
@@ -175,6 +183,14 @@ class ArmRequest(
     timeout_us: PositiveInt | None = None
 
     def __post_init__(self) -> None:
+        """Validate synchronization options for ``ArmRequest``.
+
+        Raises
+        ------
+        ValueError
+            If ``sync_channel`` is provided or ``pre_sync`` is not
+            ``"discard"`` when ``sync`` is ``"immediate"``.
+        """
         if self.sync == "immediate" and self.sync_channel is not None:
             msg = "sync_channel is only valid when sync is 'first_edge'"
             raise ValueError(msg)
@@ -366,7 +382,7 @@ def build_json_schema() -> dict[str, object]:
 
     Returns
     -------
-    dict of str to object
+    dict[str, object]
         JSON Schema 2020-12 document suitable for exporting to ``schema/``.
     """
     (request_schema, response_schema), defs = msgspec.json.schema_components(
